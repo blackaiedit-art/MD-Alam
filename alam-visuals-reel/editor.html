@@ -1,0 +1,515 @@
+<title>Pehle Parchhai, Phir Main</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a darkroom editing bench. Canvas monitor on the left, the cut list and layers on the right; stacks on phones.
+   Single deliberate dark look (editing suites are dark so the frame reads true). */
+:root{
+  --bg:#141110;          /* charred umber ground */
+  --panel:#1d1816;       /* bench surface */
+  --line:#352c27;        /* hairlines */
+  --fg:#f1e7da;          /* paper white, warm */
+  --muted:#a8988a;       /* sand grey */
+  --sand:#d9b48a;        /* the wall */
+  --wine:#8e2b3a;        /* the jacket */
+  --ok:#7fb48a; --warn:#e0a24a;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(22px,3.4vw,32px);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 span{color:var(--sand)}
+.spec{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.monitor{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:12px}
+@media (max-width:820px){.monitor{position:static}}
+canvas#view{width:100%;max-width:380px;aspect-ratio:9/16;height:auto;display:block;margin:0 auto;background:#000;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.transport{display:flex;align-items:center;gap:10px}
+.tc{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;color:var(--sand);min-width:9ch}
+button,.btn{font:600 13px/1 var(--body);color:var(--fg);background:#2a2320;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--sand)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+button.primary{background:var(--wine);border-color:var(--wine)}
+button.primary:hover{border-color:var(--fg)}
+button:disabled{opacity:.5;cursor:default}
+input[type=range]{width:100%;accent-color:var(--sand)}
+.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.btn{position:relative}
+/* timeline */
+.tl{display:flex;flex-direction:column;gap:4px;position:relative;user-select:none}
+.track{display:flex;height:34px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.seg{position:relative;border-right:2px solid var(--bg);background:#2b2320;font:500 10px/1.2 var(--mono);color:var(--muted);padding:5px 6px;overflow:hidden;cursor:pointer}
+.seg:last-child{border-right:0}
+.seg.has{background:#3b2a24;color:var(--fg)}
+.seg.missing{background:repeating-linear-gradient(135deg,#2b2320 0 6px,#251e1b 6px 12px)}
+.lane{position:relative;height:16px;border-radius:3px;background:#1a1513;box-shadow:0 0 0 1px var(--line)}
+.lane b{position:absolute;top:0;bottom:0;border-radius:3px;font:500 9.5px/16px var(--mono);padding-left:5px;color:var(--bg);white-space:nowrap;overflow:hidden}
+.lane .ttl{background:var(--sand)}
+.lane .aud{background:#6d5a4c;color:var(--fg);left:0;right:0}
+.playhead{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);pointer-events:none;box-shadow:0 0 0 1px #000}
+.ruler{position:relative;height:14px;font:500 10px var(--mono);color:var(--muted)}
+.ruler span{position:absolute;top:0}
+.ruler span:not(:first-child):not(:last-child){transform:translateX(-50%)}
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel h2{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px;color:var(--sand)}
+.panel p.sub{margin:0 0 12px;color:var(--muted);font-size:13px;max-width:65ch}
+.stack{display:flex;flex-direction:column;gap:16px}
+.slots{display:flex;flex-direction:column;gap:0}
+.slot{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.slot:first-child{border-top:0;padding-top:0}
+.thumb{width:54px;aspect-ratio:9/16;border-radius:4px;background:#2b2320 center/cover no-repeat;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;font:500 9px var(--mono);color:var(--muted);text-align:center}
+.sname{font:500 13px var(--mono);color:var(--fg);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.sname .time{color:var(--muted);font-size:11.5px}
+.brief{color:var(--muted);font-size:12.5px;margin-top:2px;min-width:0}
+.chip{font:600 10.5px/1 var(--body);letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:999px}
+.chip.miss{color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.chip.img,.chip.vid{color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.sact{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.sact button{justify-content:center;padding:7px 10px;font-size:12px}
+@media (max-width:460px){.slot{grid-template-columns:44px minmax(0,1fr)}.thumb{width:44px}.sact{grid-column:1/-1;flex-direction:row}}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);letter-spacing:.02em;min-width:0}
+label.f output{font-family:var(--mono);color:var(--fg)}
+input[type=text],input[type=number]{font:500 14px var(--body);color:var(--fg);background:#141110;border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;box-sizing:border-box}
+input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:6px;background:#141110;padding:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fg)}
+.note{font-size:12.5px;color:var(--muted);max-width:65ch}
+.status{font:500 12.5px var(--mono);color:var(--sand);min-height:1.5em}
+.status.err{color:var(--warn)}
+video#result{width:100%;max-width:260px;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Alam Visuals <span>/ Pehle parchhai, phir main</span></h1>
+    <div class="spec">12.5 s · 1080 × 1920 · 9:16 · 30 fps · straight cuts</div>
+  </header>
+
+  <div class="grid">
+    <section class="monitor" aria-label="Preview">
+      <canvas id="view" width="1080" height="1920" aria-label="Reel preview"></canvas>
+      <div class="transport">
+        <button id="play" aria-label="Play">▶ Play</button>
+        <button id="restart" aria-label="Back to start">⏮</button>
+        <span class="tc" id="tc">00.00 / 12.50</span>
+      </div>
+      <div class="tl" id="tl">
+        <div class="track" id="track"></div>
+        <div class="lane" title="Title layer"><b class="ttl" id="ttlBar">T Alam Visuals</b></div>
+        <div class="lane" title="Audio"><b class="aud" id="audBar">♪ 06-audio: empty</b></div>
+        <div class="ruler"><span style="left:0">0</span><span style="left:16%">2</span><span style="left:32%">4</span><span style="left:48%">6</span><span style="left:72%">9</span><span style="right:0">12.5</span></div>
+        <div class="playhead" id="ph"></div>
+      </div>
+      <input type="range" id="scrub" min="0" max="12.5" step="0.01" value="0" aria-label="Scrub timeline">
+    </section>
+
+    <div class="stack">
+      <section class="panel">
+        <h2>Media slots</h2>
+        <p class="sub">Har slot mein finished image ya Veo clip daaliye. Khaali slot preview aur export mein naam ke saath dikhega. Files aapke browser mein hi rehti hain, kahin upload nahi hoti.</p>
+        <div class="row" style="margin-bottom:12px">
+          <label class="btn">⬆ Ek saath sab files daalein
+            <input type="file" id="bulk" accept="image/*,video/*,audio/*" multiple>
+          </label>
+          <span class="note">Naam 01-shadow, 02-collar, 03-shoe, 04-walk, 05-portrait, 06-audio se shuru hon.</span>
+        </div>
+        <div class="slots" id="slots"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Title layer</h2>
+        <p class="sub">Aakhri shot ki deewar par chhota, saaf text. Sab kuch badla ja sakta hai.</p>
+        <div class="fields">
+          <label class="f full">Text<input type="text" id="tText" value="Alam Visuals" maxlength="40"></label>
+          <label class="f">Size <output id="oSize">46 px</output><input type="range" id="tSize" min="24" max="120" step="1" value="46"></label>
+          <label class="f">Colour<input type="color" id="tColor" value="#2a1a12"></label>
+          <label class="f">Left–right <output id="oX">70%</output><input type="range" id="tX" min="10" max="90" step="1" value="70"></label>
+          <label class="f">Up–down <output id="oY">44%</output><input type="range" id="tY" min="5" max="95" step="1" value="44"></label>
+          <label class="f">Show for last <output id="oShow">1.5 s</output><input type="range" id="tShow" min="0.5" max="3.5" step="0.1" value="1.5"></label>
+          <label class="f">Letter spacing <output id="oTrack">2 px</output><input type="range" id="tTrack" min="0" max="20" step="1" value="2"></label>
+          <label class="check full"><input type="checkbox" id="tFade" checked> 0.3 s fade-in (band karein to text seedha aayega)</label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Audio</h2>
+        <p class="sub">Optional. Instagram ke music se gaana lagana behtar hai, kyunki tab reel "Use audio" mein dikhti hai. Timing jaanchne ke liye yahan bhi daal sakte hain.</p>
+        <div class="fields">
+          <label class="f">Song start (seconds)<input type="number" id="aOff" min="0" step="0.1" value="0"></label>
+          <label class="f">Volume <output id="oVol">100%</output><input type="range" id="aVol" min="0" max="100" step="1" value="100"></label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Export</h2>
+        <p class="sub">Reel 12.5 second mein real-time record hoti hai. Record hote waqt tab khula rakhiye.</p>
+        <div class="row">
+          <button class="primary" id="export">● Export video</button>
+          <button id="saveProj">Save project (.json)</button>
+          <label class="btn">Load project<input type="file" id="loadProj" accept=".json,application/json"></label>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <video id="result" controls playsinline hidden></video>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const W = 1080, H = 1920, TOTAL = 12.5;
+  const SLOTS = [
+    { id: "01-shadow",   start: 0, dur: 2,   zoom: 0,    brief: "Wall par sirf parchhai. Right hand collar ki taraf; fingers chhoone se theek pehle cut." },
+    { id: "02-collar",   start: 2, dur: 2,   zoom: 0,    brief: "Tight close-up: asli right hand burgundy collar ko ek baar seedha karta hai." },
+    { id: "03-shoe",     start: 4, dur: 2,   zoom: 0.05, brief: "Low angle: ek white sneaker, shadow ke kinare par. Subtle push-in." },
+    { id: "04-walk",     start: 6, dur: 3,   zoom: 0,    brief: "Locked wide: pehle parchhai aaye, phir main left se 2 steps. Full body aur pair." },
+    { id: "05-portrait", start: 9, dur: 3.5, zoom: 0.08, brief: "Chest-up, face left, khaali wall right. Slow push-in. Title last 1.5 s." }
+  ];
+  const media = {};            // id -> {kind, el, url, name}
+  const audio = { el: null, url: null, name: "", srcNode: null };
+  const title = { text: "Alam Visuals", size: 46, color: "#2a1a12", x: 0.70, y: 0.44, show: 1.5, fade: true, track: 2 };
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $("view"), ctx = cv.getContext("2d");
+  let t = 0, playing = false, t0 = 0, raf = 0, curSeg = -1, recording = false;
+  let ac = null, mixDest = null;
+
+  // ---------- persistence of title settings (per-viewer convenience) ----------
+  try { const s = JSON.parse(localStorage.getItem("av-title") || "null"); if (s) Object.assign(title, s); } catch (e) {}
+  const saveTitle = () => { try { localStorage.setItem("av-title", JSON.stringify(title)); } catch (e) {} };
+
+  // ---------- slot UI ----------
+  const slotsEl = $("slots"), trackEl = $("track");
+  function fmt(s) { return s.toFixed(2).padStart(5, "0"); }
+  function renderSlots() {
+    slotsEl.textContent = ""; trackEl.textContent = "";
+    SLOTS.forEach((s, i) => {
+      const m = media[s.id];
+      const row = document.createElement("div"); row.className = "slot";
+      const th = document.createElement("div"); th.className = "thumb";
+      if (m && m.kind === "image") th.style.backgroundImage = `url("${m.url}")`;
+      else if (m) { th.textContent = "VIDEO"; th.style.background = "#3b2a24"; }
+      else th.textContent = "EMPTY";
+      const mid = document.createElement("div"); mid.style.minWidth = "0";
+      const nm = document.createElement("div"); nm.className = "sname";
+      const a = document.createElement("span"); a.textContent = s.id;
+      const tm = document.createElement("span"); tm.className = "time"; tm.textContent = `${s.start}–${s.start + s.dur} s`;
+      const chip = document.createElement("span");
+      chip.className = "chip " + (m ? (m.kind === "image" ? "img" : "vid") : "miss");
+      chip.textContent = m ? (m.kind === "image" ? "Image" : "Video clip") : "Media missing";
+      nm.append(a, tm, chip);
+      const br = document.createElement("div"); br.className = "brief"; br.textContent = m ? `${m.name}` : s.brief;
+      mid.append(nm, br);
+      const act = document.createElement("div"); act.className = "sact";
+      const lb = document.createElement("label"); lb.className = "btn"; lb.textContent = m ? "Replace" : "Add image / clip";
+      const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*,video/*"; fi.id = "f-" + s.id;
+      fi.addEventListener("change", () => { if (fi.files[0]) setMedia(s.id, fi.files[0]); });
+      lb.append(fi); act.append(lb);
+      if (m) { const rm = document.createElement("button"); rm.textContent = "Remove"; rm.addEventListener("click", () => clearMedia(s.id)); act.append(rm); }
+      row.append(th, mid, act); slotsEl.append(row);
+
+      const seg = document.createElement("div");
+      seg.className = "seg " + (m ? "has" : "missing");
+      seg.style.flex = String(s.dur);
+      seg.textContent = s.id.replace("-", " ");
+      seg.title = `${s.id} (${s.start}–${s.start + s.dur} s)`;
+      seg.addEventListener("click", () => { pause(); seek(s.start + 0.01); });
+      trackEl.append(seg);
+    });
+    const ab = $("audBar");
+    ab.textContent = audio.el ? `♪ 06-audio: ${audio.name}` : "♪ 06-audio: empty (optional)";
+    ab.style.opacity = audio.el ? "1" : ".55";
+    const tb = $("ttlBar");
+    tb.style.left = ((TOTAL - title.show) / TOTAL * 100) + "%";
+    tb.style.right = "0";
+    tb.textContent = "T " + (title.text || "title");
+  }
+
+  function setMedia(id, file) {
+    clearMedia(id, true);
+    const url = URL.createObjectURL(file);
+    const isVid = file.type.startsWith("video/");
+    if (isVid) {
+      const v = document.createElement("video");
+      v.src = url; v.muted = true; v.playsInline = true; v.preload = "auto";
+      v.addEventListener("loadeddata", () => draw());
+      v.addEventListener("seeked", () => { if (!playing) draw(); });
+      media[id] = { kind: "video", el: v, url, name: file.name };
+    } else {
+      const img = new Image(); img.onload = () => draw(); img.src = url;
+      media[id] = { kind: "image", el: img, url, name: file.name };
+    }
+    renderSlots(); draw();
+  }
+  function clearMedia(id, silent) {
+    const m = media[id]; if (!m) return;
+    if (m.kind === "video") m.el.pause();
+    URL.revokeObjectURL(m.url); delete media[id];
+    if (!silent) { renderSlots(); draw(); }
+  }
+  function setAudio(file) {
+    if (audio.el) { audio.el.pause(); URL.revokeObjectURL(audio.url); }
+    audio.url = URL.createObjectURL(file); audio.name = file.name;
+    // a fresh element each time; it is routed through Web Audio only when exporting
+    audio.el = new Audio(audio.url); audio.el.preload = "auto"; audio.srcNode = null;
+    audio.el.volume = Number($("aVol").value) / 100;
+    renderSlots();
+  }
+
+  $("bulk").addEventListener("change", (e) => {
+    const unmatched = [];
+    for (const f of e.target.files) {
+      const n = f.name.toLowerCase();
+      if (n.startsWith("06") || (f.type.startsWith("audio/") && !SLOTS.some(s => n.startsWith(s.id.slice(0, 2))))) { setAudio(f); continue; }
+      const s = SLOTS.find(s => n.startsWith(s.id) || n.startsWith(s.id.slice(0, 2)));
+      if (s) setMedia(s.id, f); else unmatched.push(f.name);
+    }
+    setStatus(unmatched.length ? `Ye files kisi slot se match nahi hui: ${unmatched.join(", ")}` : "Files slots mein lag gayi.", !!unmatched.length);
+    e.target.value = "";
+  });
+
+  // ---------- drawing ----------
+  function segAt(time) {
+    for (let i = SLOTS.length - 1; i >= 0; i--) if (time >= SLOTS[i].start) return i;
+    return 0;
+  }
+  function drawCover(el, sw, sh, scale) {
+    if (!sw || !sh) return;
+    const s = Math.max(W / sw, H / sh) * scale;
+    const dw = sw * s, dh = sh * s;
+    ctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+  function placeholder(s) {
+    ctx.fillStyle = "#1d1712"; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#3a2f28"; ctx.lineWidth = 4; ctx.setLineDash([24, 18]);
+    ctx.strokeRect(60, 60, W - 120, H - 120); ctx.setLineDash([]);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#e8c9a0"; ctx.font = "800 120px Archivo, Arial, sans-serif";
+    ctx.fillText(s.id, W / 2, H * 0.40);
+    ctx.fillStyle = "#f2e6d6"; ctx.font = "600 42px Inter, Arial, sans-serif";
+    ctx.fillText("MEDIA MISSING", W / 2, H * 0.47);
+    ctx.fillText("add image or Veo clip", W / 2, H * 0.50);
+    ctx.fillStyle = "#b9a48a"; ctx.font = "500 34px Inter, Arial, sans-serif";
+    wrapText(s.brief, W / 2, H * 0.56, W - 220, 46);
+    ctx.font = "500 36px 'JetBrains Mono', monospace";
+    ctx.fillText(`${s.start}–${s.start + s.dur} s`, W / 2, H * 0.70);
+  }
+  function wrapText(txt, x, y, maxW, lh) {
+    const words = txt.split(" "); let line = ""; let yy = y;
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, yy); line = w; yy += lh; }
+      else line = test;
+    }
+    if (line) ctx.fillText(line, x, yy);
+  }
+  function drawTitle(time) {
+    const start = TOTAL - title.show;
+    if (time < start || !title.text) return;
+    const a = title.fade ? Math.min(1, (time - start) / 0.3) : 1;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.fillStyle = title.color;
+    ctx.font = `500 ${title.size}px Inter, Arial, sans-serif`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = title.track + "px";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(title.text, W * title.x, H * title.y);
+    ctx.restore();
+  }
+  function draw() {
+    const i = segAt(t), s = SLOTS[i], m = media[s.id];
+    const local = Math.min(s.dur, Math.max(0, t - s.start));
+    const scale = 1 + s.zoom * (local / s.dur);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    if (!m) placeholder(s);
+    else if (m.kind === "image") drawCover(m.el, m.el.naturalWidth, m.el.naturalHeight, scale);
+    else drawCover(m.el, m.el.videoWidth, m.el.videoHeight, scale);
+    if (i === SLOTS.length - 1) drawTitle(t);
+    // UI readouts
+    $("tc").textContent = `${fmt(t)} / ${TOTAL.toFixed(2)}`;
+    $("scrub").value = t.toFixed(2);
+    $("ph").style.left = `calc(${(t / TOTAL) * 100}% - 1px)`;
+  }
+
+  // ---------- transport ----------
+  function syncVideoFor(i, local, play) {
+    SLOTS.forEach((s, j) => {
+      const m = media[s.id]; if (!m || m.kind !== "video") return;
+      if (j === i) {
+        const target = Math.min(local, Math.max(0, (m.el.duration || local) - 0.04));
+        if (Math.abs(m.el.currentTime - target) > 0.08) m.el.currentTime = target;
+        if (play) m.el.play().catch(() => {}); else m.el.pause();
+      } else m.el.pause();
+    });
+  }
+  function seek(time) {
+    t = Math.max(0, Math.min(TOTAL, time));
+    const i = segAt(t); curSeg = i;
+    syncVideoFor(i, t - SLOTS[i].start, false);
+    if (audio.el) audio.el.currentTime = Number($("aOff").value || 0) + t;
+    draw();
+  }
+  function tick(now) {
+    t = (now - t0) / 1000;
+    if (t >= TOTAL) { t = TOTAL; draw(); stopPlayback(true); return; }
+    const i = segAt(t);
+    if (i !== curSeg) { curSeg = i; syncVideoFor(i, t - SLOTS[i].start, true); }
+    draw();
+    raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    if (playing) return;
+    if (t >= TOTAL - 0.01) t = 0;
+    playing = true; $("play").textContent = "❚❚ Pause";
+    curSeg = segAt(t); syncVideoFor(curSeg, t - SLOTS[curSeg].start, true);
+    if (audio.el) {
+      audio.el.currentTime = Number($("aOff").value || 0) + t;
+      audio.el.play().catch(() => setStatus("Audio chalane ke liye pehle page par ek baar tap kijiye.", true));
+    }
+    t0 = performance.now() - t * 1000;
+    raf = requestAnimationFrame(tick);
+  }
+  function pause() {
+    if (!playing) return;
+    playing = false; cancelAnimationFrame(raf); $("play").textContent = "▶ Play";
+    Object.values(media).forEach(m => m.kind === "video" && m.el.pause());
+    if (audio.el) audio.el.pause();
+  }
+  let onEnd = null;
+  function stopPlayback(ended) { pause(); if (ended && onEnd) { const f = onEnd; onEnd = null; f(); } }
+
+  $("play").addEventListener("click", () => playing ? pause() : play());
+  $("restart").addEventListener("click", () => { pause(); seek(0); });
+  $("scrub").addEventListener("input", (e) => { pause(); seek(Number(e.target.value)); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); playing ? pause() : play(); }
+  });
+  $("tl").addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".seg")) return;
+    const r = $("track").getBoundingClientRect();
+    pause(); seek(((e.clientX - r.left) / r.width) * TOTAL);
+  });
+
+  // ---------- title controls ----------
+  const bind = (id, out, fn, fmtOut) => {
+    const el = $(id);
+    const apply = () => { fn(el); if (out) $(out).textContent = fmtOut(el); saveTitle(); renderSlots(); if (!playing) draw(); };
+    el.addEventListener("input", apply);
+    return apply;
+  };
+  $("tText").value = title.text; $("tSize").value = title.size; $("tColor").value = title.color;
+  $("tX").value = Math.round(title.x * 100); $("tY").value = Math.round(title.y * 100);
+  $("tShow").value = title.show; $("tFade").checked = title.fade; $("tTrack").value = title.track;
+  bind("tText", null, el => title.text = el.value)();
+  bind("tSize", "oSize", el => title.size = Number(el.value), el => el.value + " px")();
+  bind("tColor", null, el => title.color = el.value)();
+  bind("tX", "oX", el => title.x = Number(el.value) / 100, el => el.value + "%")();
+  bind("tY", "oY", el => title.y = Number(el.value) / 100, el => el.value + "%")();
+  bind("tShow", "oShow", el => title.show = Number(el.value), el => Number(el.value).toFixed(1) + " s")();
+  bind("tTrack", "oTrack", el => title.track = Number(el.value), el => el.value + " px")();
+  $("tFade").addEventListener("change", e => { title.fade = e.target.checked; saveTitle(); if (!playing) draw(); });
+  $("aVol").addEventListener("input", e => { $("oVol").textContent = e.target.value + "%"; if (audio.el) audio.el.volume = Number(e.target.value) / 100; });
+
+  // ---------- status ----------
+  function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.classList.toggle("err", !!err); }
+
+  // ---------- project save / load ----------
+  let dl = null;
+  if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { dl = d; }).catch(() => {});
+  async function offer(filename, data) {
+    if (!dl) { setStatus("Is view mein file save nahi ho sakti. Page ko browser mein kholiye.", true); return false; }
+    try { await dl.save({ filename, data }); setStatus(`Saved: ${filename}`); return true; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === "declined") setStatus("Save cancel hua.", true);
+      else if (c === "host_unavailable") setStatus("Ye app file save nahi kar sakta. Page ko browser ya computer par kholiye.", true);
+      else setStatus("File save nahi hui (" + (c || "error") + ").", true);
+      return false;
+    }
+  }
+  $("saveProj").addEventListener("click", () => {
+    const proj = {
+      project: "Alam Visuals - Pehle parchhai, phir main", duration: TOTAL, size: [W, H], fps: 30, transitions: "straight cuts",
+      slots: SLOTS.map(s => ({ name: s.id, start: s.start, end: s.start + s.dur, pushIn: s.zoom, media: media[s.id] ? media[s.id].name : "MISSING - add image or Veo clip" })),
+      audio: { slot: "06-audio", file: audio.name || "none", startOffset: Number($("aOff").value || 0) },
+      title: { ...title, layer: "editable text", appearsAt: TOTAL - title.show }
+    };
+    offer("alam-visuals_pehle-parchhai_project.json", JSON.stringify(proj, null, 2));
+  });
+  $("loadProj").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const p = JSON.parse(await f.text());
+      if (p.title) { Object.assign(title, p.title); delete title.layer; delete title.appearsAt; }
+      if (p.audio && typeof p.audio.startOffset === "number") $("aOff").value = p.audio.startOffset;
+      $("tText").value = title.text; $("tSize").value = title.size; $("tColor").value = title.color;
+      $("tX").value = Math.round(title.x * 100); $("tY").value = Math.round(title.y * 100);
+      $("tShow").value = title.show; $("tFade").checked = title.fade; $("tTrack").value = title.track;
+      ["tSize", "tX", "tY", "tShow", "tTrack"].forEach(id => $(id).dispatchEvent(new Event("input")));
+      saveTitle(); renderSlots(); draw();
+      setStatus("Project settings load ho gayi. Media files dobara slots mein daaliye.");
+    } catch (err) { setStatus("Ye project file padhi nahi ja saki. Save project se bani .json file chuniye.", true); }
+    e.target.value = "";
+  });
+
+  // ---------- export ----------
+  function pickType() {
+    const c = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    return c.find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || "";
+  }
+  $("export").addEventListener("click", async () => {
+    if (recording) return;
+    if (!window.MediaRecorder || !cv.captureStream) { setStatus("Ye browser video record nahi karta. Chrome ya Safari ka naya version use kijiye.", true); return; }
+    const missing = SLOTS.filter(s => !media[s.id]).map(s => s.id);
+    const type = pickType();
+    const ext = type.includes("mp4") ? "mp4" : "webm";
+    pause(); seek(0);
+    const stream = cv.captureStream(30);
+    if (audio.el) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        await ac.resume();
+        if (!audio.srcNode) { audio.srcNode = ac.createMediaElementSource(audio.el); audio.srcNode.connect(ac.destination); }
+        mixDest = mixDest || ac.createMediaStreamDestination();
+        audio.srcNode.connect(mixDest);
+        mixDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      } catch (e) { setStatus("Audio record mein nahi jud saka, video bina audio ke banegi.", true); }
+    }
+    const chunks = [];
+    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 12_000_000 } : undefined);
+    rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      recording = false; $("export").disabled = false;
+      stream.getTracks().forEach(tr => tr.stop());
+      const blob = new Blob(chunks, { type: type || "video/webm" });
+      const v = $("result"); v.hidden = false; v.src = URL.createObjectURL(blob);
+      const note = ext === "webm" ? " Ye browser MP4 nahi banata; Instagram ke liye Chrome (naya) ya Safari mein export kijiye." : "";
+      setStatus(`Video ready (${(blob.size / 1e6).toFixed(1)} MB, ${ext.toUpperCase()}).${note}`, ext === "webm");
+      await offer(`alam-visuals_pehle-parchhai.${ext}`, blob);
+    };
+    recording = true; $("export").disabled = true;
+    setStatus(missing.length ? `Recording… (khaali slots placeholder ke saath: ${missing.join(", ")})` : "Recording… 12.5 s");
+    rec.start(250);
+    onEnd = () => setTimeout(() => rec.stop(), 120);
+    play();
+  });
+
+  // ---------- boot ----------
+  renderSlots();
+  const ready = document.fonts && document.fonts.load ? Promise.all([
+    document.fonts.load("500 46px Inter"), document.fonts.load("800 120px Archivo"), document.fonts.load("500 36px 'JetBrains Mono'")
+  ]).catch(() => {}) : Promise.resolve();
+  draw(); ready.then(draw);
+})();
+</script>
