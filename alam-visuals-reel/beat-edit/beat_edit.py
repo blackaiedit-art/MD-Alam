@@ -56,9 +56,9 @@ TEXTS = [
     (2.100, 3.100, "bheed jaisa", "NAHI", 0.56),
     (3.433, 4.400, "roshni bhi", "KHUD KI", 0.56),
     (4.633, 5.733, "rasta bhi", "APNA", 0.56),
-    (6.767, 7.533, "parchhai ke peechhe", "KAUN?", 0.30),
-    (7.533, 8.500, "parchhai ke peechhe", "MAIN", 0.30),
-    (8.500, 9.400, "naam yaad rakhna", "ALAM", 0.30),
+    (6.767, 7.533, "parchhai ke peechhe", "KAUN?", 0.64),
+    (7.533, 8.500, "parchhai ke peechhe", "MAIN", 0.64),
+    (8.500, 9.400, "naam yaad rakhna", "ALAM", 0.64),
 ]
 TITLE = ("Alam Visuals", 11.0, TOTAL, 0.74, 0.22)   # text, from, to, x, y (final clean title)
 RED, WHITE, TITLE_COLOR = "0xD2141E", "0xF4F4F4", "0x151515"
