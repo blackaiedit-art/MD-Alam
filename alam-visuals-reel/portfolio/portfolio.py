@@ -266,7 +266,7 @@ def main():
     top_l, top_m, top_r = (make_text(s, top_f, (255, 255, 255)) for s in (TOP_LEFT, TOP_MID, TOP_RIGHT))
     serif_it = os.path.join(FONTS, "CormorantGaramond-Italic.ttf")
     hi = make_text("Hi I am", font(serif_it, 64, 500), LIME)
-    name = make_text(NAME, font(serif_it, 104, 700), LIME)
+    name = make_text(NAME, font(serif_it, 92, 700), LIME)
 
     def scene_a(t):
         img = bg.copy()
@@ -280,14 +280,14 @@ def main():
         paste(img, top_l, 170, 28, a)
         paste(img, top_m, (W - top_m.width) // 2, 28, a)
         paste(img, top_r, W - 170 - top_r.width, 28, a)
-        # name, left
-        a = prog(t, 3.5, 4.2)
-        paste(img, hi, 250, 560 + 30 * (1 - a), a)
-        paste(img, name, 220, 625 + 30 * (1 - a), a)
         # person rises
         k = prog(t, 1.2, 2.2)
         if k > 0:
             paste(img, person, person_x, person_y_final + 420 * (1 - k), min(1, k * 1.5))
+        # name, left (drawn over the person so the full name stays readable)
+        a = prog(t, 3.5, 4.2)
+        paste(img, hi, 240, 565 + 30 * (1 - a), a)
+        paste(img, name, 210, 630 + 30 * (1 - a), a)
         # summary card from the left
         k = prog(t, 4.6, 5.3)
         paste(img, summary, 170 - 700 * (1 - k), 740, k)
