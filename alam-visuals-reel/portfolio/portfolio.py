@@ -7,7 +7,8 @@ Scene A  0 - 10.6 s  dark green, big lime "PORTFOLIO", cut-out person with lime 
 Scene B 10.9 - 16.4 s white, "Short-form Content edit", 4 vertical tiles (3 clips + person card)
 Scene C 16.4 - 25 s  white, "Long-form Content edit", 2x2 grid (clips + mini portfolio)
 
-MEDIA_DIR needs: person-cutout.png (transparent background), clip1.mp4 clip2.mp4 clip3.mp4,
+MEDIA_DIR needs: person-cutout.png (transparent background), and either showcase.mp4 (one edit,
+shown in every tile) or clip1.mp4 clip2.mp4 clip3.mp4,
 music.m4a (optional). Edit the CONTENT block to change the name and text.
 
 Usage: python3 portfolio.py MEDIA_DIR OUT.mp4
@@ -253,6 +254,14 @@ class Clip:
 
 def main():
     clips = [os.path.join(MEDIA, f"clip{i}.mp4") for i in (1, 2, 3)]
+    showcase = os.path.join(MEDIA, "showcase.mp4")
+    if os.path.exists(showcase):
+        # one showcase edit: every tile shows a different moment of it (start seconds)
+        src_b = [(showcase, 0.5), (showcase, 4.6), (showcase, 7.2)]
+        src_c = [(showcase, 3.0), None, (showcase, 5.5), (showcase, 0.0)]
+    else:
+        src_b = [(clips[0], 2.0), (clips[1], 1.0), (clips[2], 1.0)]
+        src_c = [(clips[2], 3.0), None, (clips[0], 8.0), (clips[1], 6.0)]
     bg = make_bg((W, H))
     port = make_portfolio_text()
     port_x, port_y = (W - port.width) // 2, 70
@@ -359,7 +368,7 @@ def main():
                 frame = Image.blend(frame.convert("RGB"), Image.new("RGB", (W, H), WHITE_BG), wa).convert("RGBA")
         elif t < 16.75:
             if readers_b is None:
-                readers_b = [Clip(clips[0], (tw_, th_), 2.0), Clip(clips[1], (tw_, th_), 1.0), Clip(clips[2], (tw_, th_), 1.0)]
+                readers_b = [Clip(pth, (tw_, th_), st) for pth, st in src_b]
             frame = Image.new("RGBA", (W, H), WHITE_BG + (255,))
             paste(frame, short_title, (W - short_title.width) // 2, 150, prog(t, 11.0, 11.4))
             tiles = [r.next().convert("RGBA") for r in readers_b] + [card]
@@ -380,7 +389,7 @@ def main():
                 frame = Image.blend(frame.convert("RGB"), Image.new("RGB", (W, H), WHITE_BG), fo).convert("RGBA")
         else:
             if readers_c is None:
-                readers_c = [Clip(clips[2], (gw, gh), 3.0), None, Clip(clips[0], (gw, gh), 8.0), Clip(clips[1], (gw, gh), 6.0)]
+                readers_c = [Clip(sp[0], (gw, gh), sp[1]) if sp else None for sp in src_c]
             frame = Image.new("RGBA", (W, H), WHITE_BG + (255,))
             paste(frame, long_title, (W - long_title.width) // 2, 105, prog(t, 16.7, 17.1))
             for i, r in enumerate(readers_c):
