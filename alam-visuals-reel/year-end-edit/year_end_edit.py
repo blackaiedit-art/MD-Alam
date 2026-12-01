@@ -169,24 +169,36 @@ def main():
         C1, C2 = os.path.join(MEDIA, "C1.mp4"), os.path.join(MEDIA, "C2.mp4")
         extra = []
         if os.path.exists(C1) and os.path.exists(C2):
-            # memories: the couple as a soft ghost behind him (spin + dip, then her face at the end)
-            ghost = "hue=s=0.35,eq=contrast=0.9:brightness=0.02,gblur=sigma=1.5,scale=880:1533,setsar=1,format=gbrp"
-            fc += (f"[lit];"
-                   f"[7:v]format=gbrp,split=3[m1][m2][m3];"
-                   f"[4:v]trim=0.8:3.4,setpts=(PTS-STARTPTS)/0.45,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[ca0];"
-                   f"[ca0][m1]blend=all_mode=multiply:shortest=1[ca];"
-                   f"[5:v]trim=1.96:3.62,setpts=(PTS-STARTPTS)/0.4,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[cb0];"
-                   f"[cb0][m2]blend=all_mode=multiply:shortest=1[cb];"
-                   f"[ca][cb]xfade=transition=fade:duration=1.0:offset=4.7,"
-                   f"fade=t=in:st=0:d=1.2,fade=t=out:st=7.4:d=1.4,trim=0:8.9,setpts=PTS-STARTPTS+1.5/TB[cc];"
-                   f"[6:v]trim=0:1.96,setpts=(PTS-STARTPTS)/0.55,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[cg0];"
-                   f"[cg0][m3]blend=all_mode=multiply:shortest=1,"
-                   f"fade=t=in:st=0:d=1.0,setpts=PTS-STARTPTS+11.4/TB[cg];"
-                   f"color=c=black:s={W}x{H}:r={FPS}:d={d2}[cv];"
-                   f"[cv][cc]overlay=x=-170:y=330:eof_action=pass[cv2];"
-                   f"[cv2][cg]overlay=x=-120:y=260:eof_action=pass,format=gbrp[mem];"
-                   f"[lit][mem]blend=all_mode=screen:all_opacity=0.68,format=yuv420p[v]")
-            extra = ["-i", C1, "-i", C2, "-i", C2, "-loop", "1", "-framerate", str(FPS), "-i", a["ghost_mask"]]
+            # memories of her, placed like the reference: (clip, in, out, start on final timeline, length,
+            # x, y, width, strength)
+            GHOSTS = [
+                (C1, 0.80, 2.00, 5.5, 1.7, -60, 380, 900, 0.85),    # couple spinning, centre-left
+                (C1, 3.40, 5.05, 6.8, 1.5, -260, 220, 1000, 1.00),  # her face, big, left
+                (C1, 1.00, 2.40, 10.5, 1.9, 470, 260, 600, 1.00),   # couple embrace, small, top-right
+                (C2, 1.96, 3.62, 14.6, 2.9, -170, 520, 880, 1.00),  # her in his arms, left, clearest
+            ]
+            fc += "[lit];"
+            n = len(GHOSTS)
+            fc += f"[{4 + n}:v]format=gbrp,split={n}" + "".join(f"[m{i}]" for i in range(n)) + ";"
+            fc += f"color=c=black:s={W}x{H}:r={FPS}:d={d2}[cv0];"
+            for i, (src, gin, gout, gstart, glen, gx, gy, gw, gk) in enumerate(GHOSTS):
+                gh = int(gw * 1296 / 744) // 2 * 2
+                speed = (gout - gin) / glen
+                st = gstart - 2.8
+                fc += (f"[{4 + i}:v]trim={gin}:{gout + 0.3},setpts=(PTS-STARTPTS)/{speed:.4f},"
+                       f"minterpolate=fps={FPS}:mi_mode=blend,tpad=stop_mode=clone:stop_duration=2,trim=0:{glen},"
+                       f"hue=s=0.35,eq=contrast=0.9:brightness=0.02,gblur=sigma=1.5,scale={gw}:{gh},setsar=1,format=gbrp[g{i}];"
+                       f"[m{i}]scale={gw}:{gh}[mk{i}];[g{i}][mk{i}]blend=all_mode=multiply:shortest=1,"
+                       f"colorlevels=romax={gk}:gomax={gk}:bomax={gk},"
+                       f"fade=t=in:st=0:d=0.5,fade=t=out:st={glen - 0.5:.2f}:d=0.5,"
+                       f"setpts=PTS-STARTPTS+{st:.2f}/TB[gg{i}];"
+                       f"[cv{i}][gg{i}]overlay=x={gx}:y={gy}:eof_action=pass[cv{i + 1}];")
+            fc += (f"[cv{n}]format=gbrp[mem];"
+                   f"[lit][mem]blend=all_mode=screen:all_opacity=0.75,format=yuv420p[v]")
+            extra = []
+            for g in GHOSTS:
+                extra += ["-i", g[0]]
+            extra += ["-loop", "1", "-framerate", str(FPS), "-i", a["ghost_mask"]]
         else:
             fc += ",format=yuv420p[v]"
         run(["ffmpeg", "-v", "error", "-y", "-i", B, "-i", A, "-i", B, "-loop", "1", "-i", a["leak"]] + extra + [
