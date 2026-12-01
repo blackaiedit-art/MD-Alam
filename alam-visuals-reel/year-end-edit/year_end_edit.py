@@ -116,6 +116,10 @@ def make_assets(tmp):
     col = Image.new("RGBA", (900, 900), (255, 170, 90, 255))
     col.putalpha(m.point(lambda v: int(v * 0.85)))
     a["leak"] = save(col, tmp, "leak.png")
+    # soft oval mask so the memory layer has no hard edges
+    gm = Image.new("RGB", (880, 1533), (0, 0, 0))
+    ImageDraw.Draw(gm).ellipse([110, 150, 770, 1380], fill=(255, 255, 255))
+    a["ghost_mask"] = save(gm.filter(ImageFilter.GaussianBlur(120)), tmp, "ghost_mask.png")
     return a
 
 
@@ -161,8 +165,31 @@ def main():
               f"[base]format=gbrp[bg];[dbl]format=gbrp[dg];[bg][dg]blend=all_mode=screen:all_opacity=0.42,{HAZE}[hz];"
               f"color=c=black:s={W}x{H}:r={FPS}:d={d2}[blk];[3:v]format=rgba,scale=1500:1500[lk];"
               f"[blk][lk]overlay=x='-700+500*sin(t/2.3)':y='-300+700*sin(t/3.1+1)':format=auto,format=gbrp[lkv];"
-              f"[hz]format=gbrp[hzr];[hzr][lkv]blend=all_mode=screen:all_opacity=0.55,format=yuv420p[v]")
-        run(["ffmpeg", "-v", "error", "-y", "-i", B, "-i", A, "-i", B, "-loop", "1", "-i", a["leak"],
+              f"[hz]format=gbrp[hzr];[hzr][lkv]blend=all_mode=screen:all_opacity=0.55")
+        C1, C2 = os.path.join(MEDIA, "C1.mp4"), os.path.join(MEDIA, "C2.mp4")
+        extra = []
+        if os.path.exists(C1) and os.path.exists(C2):
+            # memories: the couple as a soft ghost behind him (spin + dip, then her face at the end)
+            ghost = "hue=s=0.35,eq=contrast=0.9:brightness=0.02,gblur=sigma=1.5,scale=880:1533,setsar=1,format=gbrp"
+            fc += (f"[lit];"
+                   f"[7:v]format=gbrp,split=3[m1][m2][m3];"
+                   f"[4:v]trim=0.8:3.4,setpts=(PTS-STARTPTS)/0.45,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[ca0];"
+                   f"[ca0][m1]blend=all_mode=multiply:shortest=1[ca];"
+                   f"[5:v]trim=1.96:3.62,setpts=(PTS-STARTPTS)/0.4,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[cb0];"
+                   f"[cb0][m2]blend=all_mode=multiply:shortest=1[cb];"
+                   f"[ca][cb]xfade=transition=fade:duration=1.0:offset=4.7,"
+                   f"fade=t=in:st=0:d=1.2,fade=t=out:st=7.4:d=1.4,trim=0:8.9,setpts=PTS-STARTPTS+1.5/TB[cc];"
+                   f"[6:v]trim=0:1.96,setpts=(PTS-STARTPTS)/0.55,minterpolate=fps={FPS}:mi_mode=blend,{ghost}[cg0];"
+                   f"[cg0][m3]blend=all_mode=multiply:shortest=1,"
+                   f"fade=t=in:st=0:d=1.0,setpts=PTS-STARTPTS+11.4/TB[cg];"
+                   f"color=c=black:s={W}x{H}:r={FPS}:d={d2}[cv];"
+                   f"[cv][cc]overlay=x=-170:y=330:eof_action=pass[cv2];"
+                   f"[cv2][cg]overlay=x=-120:y=260:eof_action=pass,format=gbrp[mem];"
+                   f"[lit][mem]blend=all_mode=screen:all_opacity=0.68,format=yuv420p[v]")
+            extra = ["-i", C1, "-i", C2, "-i", C2, "-loop", "1", "-framerate", str(FPS), "-i", a["ghost_mask"]]
+        else:
+            fc += ",format=yuv420p[v]"
+        run(["ffmpeg", "-v", "error", "-y", "-i", B, "-i", A, "-i", B, "-loop", "1", "-i", a["leak"]] + extra + [
              "-filter_complex", fc, "-map", "[v]", "-frames:v", str(round(d2 * FPS)), "-c:v", "libx264", "-crf", "16",
              "-preset", "veryfast", "-r", str(FPS), "-an", p2])
         bg = os.path.join(tmp, "bg.mp4")
