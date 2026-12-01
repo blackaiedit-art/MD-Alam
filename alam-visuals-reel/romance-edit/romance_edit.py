@@ -33,7 +33,7 @@ SHOTS += [
 ]
 GRADE = ("format=gbrp,curves=all='0/0.04 0.5/0.52 1/1',"
          "colorbalance=rh=0.03:gh=0.015:bh=-0.03:rs=0.01:bs=-0.01,eq=saturation=1.04:contrast=0.98,"
-         "split[a][b];[b]gblur=sigma=26[g];[a][g]blend=all_mode=screen:all_opacity=0.17,"
+         "format=gbrp,split[a][b];[b]gblur=sigma=26[g];[a][g]blend=all_mode=screen:all_opacity=0.17,"
          "unsharp=5:5:0.5,vignette=PI/7")
 
 
@@ -51,7 +51,9 @@ def main():
             smooth = ",minterpolate=fps=30:mi_mode=blend" if speed < 0.75 else f",fps={FPS}"
             flip = ",hflip" if mirror else ""
             bw, bh = int(W * 1.4), int(H * 1.4)
-            vf = (f"trim={cin}:{cout},setpts=(PTS-STARTPTS)/{speed:.4f}{smooth}{flip},"
+            # take a little extra source and pad the end so every shot has exactly n frames
+            vf = (f"trim={cin}:{cout + 0.3},setpts=(PTS-STARTPTS)/{speed:.4f}{smooth}{flip},"
+                  f"tpad=stop_mode=clone:stop_duration=2,"
                   f"scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},setsar=1,"
                   f"zoompan=z='{z0}+({z1}-{z0})*on/{n}':x='(iw-iw/zoom)*{cx}':y='(ih-ih/zoom)*{cy}':"
                   f"d=1:s={W}x{H}:fps={FPS},{GRADE},format=yuv420p")
@@ -75,7 +77,10 @@ def main():
                  "-c:a", "aac", "-b:a", "192k", "-t", str(TOTAL), OUT])
             print("with song :", OUT)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        if not os.environ.get("KEEP"):
+            shutil.rmtree(tmp, ignore_errors=True)
+        else:
+            print("kept", tmp)
 
 
 if __name__ == "__main__":
